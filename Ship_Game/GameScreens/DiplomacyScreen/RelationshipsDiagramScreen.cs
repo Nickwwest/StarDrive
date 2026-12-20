@@ -12,6 +12,7 @@ namespace Ship_Game.GameScreens.DiplomacyScreen
 {
     public sealed class RelationshipsDiagramScreen : GameScreen
     {
+        protected override bool ScalesWithUI => true;
         public override bool HelpKeyOpensCodex => true;
 
         private readonly Menu2 Window;

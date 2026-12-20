@@ -17,6 +17,7 @@ namespace Ship_Game
 {
     public sealed class ShipDesignSaveScreen : GameScreen
     {
+        protected override bool ScalesWithUI => true;
         readonly ShipDesignScreen Screen;
         UniverseState Universe => Screen.ParentUniverse.UState;
         public readonly string ShipName;

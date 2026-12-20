@@ -7,6 +7,7 @@ namespace Ship_Game
 {
     public sealed class RenamePatrolPlanScreen : GameScreen
     {
+        protected override bool ScalesWithUI => true;
         readonly EmpirePatrolsScreen Screen;
         readonly FleetPatrol FleetPatrol;
         UITextEntry PatrolNameEntry;

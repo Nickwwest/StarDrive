@@ -483,13 +483,17 @@ public static class GlobalStats
     // chance to dial it back before the first menu render. User can change this
     // freely afterwards through OptionsScreen — it only fires when no user.config
     // exists in %APPDATA%/StarDrive yet.
+    // The first launch fills the whole screen, however big: the UI Scale (2x from 1440 tall, see UI.UIScale.DefaultFor)
+    // keeps the menus readable, so there is no longer a cap at 2560x1440. At least 800x600, the smallest the game runs at.
+    public static (int Width, int Height) FirstLaunchResolution(int screenWidth, int screenHeight)
+        => (Math.Max(screenWidth, 800), Math.Max(screenHeight, 600));
+
     static void AutoDetectScreenResolution(Configuration exeCfg)
     {
         try
         {
             var bounds = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
-            int w = Math.Min(bounds.Width, 2560);
-            int h = Math.Min(bounds.Height, 1440);
+            (int w, int h) = FirstLaunchResolution(bounds.Width, bounds.Height);
             var settings = exeCfg.AppSettings.Settings;
             if (settings["XRES"] != null) settings["XRES"].Value = w.ToString();
             if (settings["YRES"] != null) settings["YRES"].Value = h.ToString();

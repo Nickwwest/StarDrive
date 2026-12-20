@@ -696,14 +696,11 @@ namespace Ship_Game.Data
                 return null;
 
             string name = Path.GetFileNameWithoutExtension(textureName);
-            atlas.TryGetTexture(name, out SubTexture texture);
-            // a `name@2x` image in the same folder is the sharper version, drawn when this one is stretched big
-            if (texture != null && texture.HiRes == null && !name.EndsWith(HiResSuffix)
-                && atlas.TryGetTexture(name + HiResSuffix, out SubTexture hiRes))
-                texture.HiRes = hiRes;
+            atlas.TryGetTexture(name, out SubTexture texture); // with its sharper `name@2x` linked, by the atlas
             return texture;
         }
 
+        /// <summary>A `name@2x` image in the same folder as `name` is its sharper version, drawn when `name` is stretched big</summary>
         public const string HiResSuffix = "@2x";
 
         public SubTexture DefaultTexture() => LoadSubTexture("Textures/NewUI/x_red");

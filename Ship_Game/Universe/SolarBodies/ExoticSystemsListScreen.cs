@@ -14,6 +14,7 @@ namespace Ship_Game
 {
     public sealed class ExoticSystemsListScreen : GameScreen
     {
+        protected override bool ScalesWithUI => true;
         public override bool HelpKeyOpensCodex => true;
 
         readonly Menu2 TitleBar;

@@ -35,6 +35,18 @@
 #*.modelproj merge=binary
 #*.sqlproj   merge=binary
 #*.wwaproj   merge=binary
+# Sharper art for the UI Scale, kept in Git LFS
+# A texture `name` can have a `name@2x.png` beside it: the same picture at twice the size, drawn instead of
+# `name` where the UI Scale (Ship_Game/UI/UIScale.cs) stretches it to 2x or 3x on high-resolution screens.
+# They were made with an AI upscaler: Real-ESRGAN x4plus-anime for the drawn art, x4plus for the painted planets.
+# There are about 2,400 of them, about 400 MB: in plain git every clone would carry them, and every
+# version of them, forever. Git LFS keeps only a small pointer in git and the picture on the LFS server,
+# downloaded just for what is checked out. Only these files: the rest of the art stays in plain git.
+# Anyone who clones needs git-lfs (it comes with Git for Windows; run `git lfs install` once), or these
+# files are 130-byte pointers: the game skips them and draws the 1x art stretched, as it did before them
+# (TextureAtlas.GatherUniqueTextures leaves out an @2x that is not a PNG).
+# The build (.github/workflows/patch-build.yml) checks out with `lfs: true` for the same reason.
+game/Content/**/*@2x.png filter=lfs diff=lfs merge=lfs -text
 # behavior for image files
 # image files are treated as binary by default.
 #*.jpg   binary

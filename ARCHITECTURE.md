@@ -257,6 +257,45 @@ SunBurn namespaces used throughout codebase (409 files import `Microsoft.Xna.Fra
 - `RelPos` / `RelSize` — relative positioning
 - `UIEffect` / `AnimationCurve` — animation and easing
 
+#### UI Scale (`UI/UIScale.cs`)
+
+The UI Scale option (Options → UI Scale: 1x, 2x, 3x; 2x by default from 1440 tall) draws screens bigger on
+high-resolution displays. A screen is laid out once, in small "layout" units, and drawn that many times bigger:
+
+- **Opting in.** A screen overrides `protected override bool ScalesWithUI => true;`. Its `LayoutScale` is then
+  the UI Scale, at most what keeps the layout 1280x720 or more (`UIScale.Fit`), and its `ScreenWidth`/`ScreenHeight`
+  are the screen's pixels divided by it. `PopupWindow` opts in, so every popup does. Lay out with `ScreenWidth`,
+  `ScreenHeight` and `ScreenCenter`, never `GameBase.ScreenWidth`/`Viewport`, which are the screen's pixels.
+- **What scales.** `ScreenManager` runs a screen's Draw, HandleInput, Update and LoadContent inside
+  `UIScale.Enter(screen)`. There `SafeBegin` adds the scale to the sprite batch's transform (after any camera
+  transform it is given), scissor rectangles are scaled, the cursor is divided, and fonts draw from their sharp
+  `_2x`/`_3x` atlases (`Font.AtlasFor`). Code inside a screen needs no scale of its own: multiplying by it again
+  draws things twice too big.
+- **3D views.** `ProjectToScreenPosition` returns layout units and `UnprojectToWorldPosition` takes them;
+  `Viewport.Project` gives pixels, so divide what it gives by `LayoutScale` (see `FleetDesignScreen.ProjectToScreenPos`,
+  `SunType.ScreenPosition`). Render targets the size of the screen are made from `GameBase.ScreenWidth/Height`
+  (`RenderTargets.Create`); fixed-size passes such as the 512x512 fog map draw inside `UIScale.Enter(null)`, unscaled.
+- **Render targets.** After drawing into a render target, go back with `device.SetScreenTarget()`, not
+  `SetRenderTarget(null)`: in screen tests the screen is an offscreen target (`GameBase.ScreenTarget`).
+- **Centering text.** `font.TextTop(centerY)` gives the Y to draw one line at so its capital letters are centered
+  on `centerY`, the same at every scale. Use it instead of `y - font.LineSpacing / 2`, which sits a few pixels high.
+- **Finding what does not scale.** Ctrl+Shift+F12 turns on a magenta overlay over text drawn at 1x on a scaled screen.
+
+#### Screen tests (`UnitTests/UI/ScreenTest.cs`)
+
+A `ScreenTest` runs the real game on a virtual screen of any size and captures one frame: its PNG goes to
+`UnitTests/bin/ScreenShots`, and every text drawn is recorded with its font, scale and rectangle.
+
+- `CaptureAtEachScale(name, open)` opens the screen `open` returns on 1920x1080 at 1x, 3840x2160 at 2x and
+  5760x3240 at 3x: the layout is 1920x1080 each time, so every text should be exactly 2x and 3x its 1x self.
+- `AssertScalesWell(shots, typeof(TheScreen))` fails, listing every problem, if a text is under its scale, off the
+  screen, overlapping another, or not where its 1x self times the scale would be. Options: `textChangesWithScale`
+  for texts naming the scale, `textIsInPicture` for screens whose text is in an image.
+- `Capture(name, w, h, scale, open)` for one size, and `OnScreen(w, h, scale, test)` to check a screen's layout
+  without capturing. Screens are removed afterwards and the 3D scene cleared, so tests do not leak into each other.
+- Screens opened from the galaxy screen are in `UniverseScreenScaleTests` (`CheckOpened(u => new TheScreen(u))`).
+  Unit tests do not load the suns' icons, so lists showing them cannot be captured yet.
+
 ---
 
 ### 5.3 Audio
@@ -368,7 +407,7 @@ Mods override vanilla content via `GlobalStats.ModPath`. `GameContentManager` ro
 
 **Moddable content**: Ships (XML → .design), Hulls (XML → .hull), Technologies, Buildings, Races, Textures, Models, Data files.
 
-**UI Scale and mods**: at 2x/3x UI Scale (`Ship_Game/UI/UIScale.cs`) text draws from sharper atlases baked at bigger point sizes, `Fonts/<Name>_2x.xnb` and `_3x.xnb`. A mod that replaces `Fonts/<Name>.xnb` should ship its own `_2x`/`_3x` bakes of it too; without them its font is scaled up from its 1x atlas (blurrier), never mixed with vanilla's bigger atlases. A texture can have a sharper `<name>@2x` image beside it in the same folder; it is drawn where the texture is stretched past its own size.
+**UI Scale and mods**: at 2x/3x UI Scale (`Ship_Game/UI/UIScale.cs`) text draws from sharper atlases baked at bigger point sizes, `Fonts/<Name>_2x.xnb` and `_3x.xnb`. A mod that replaces `Fonts/<Name>.xnb` should ship its own `_2x`/`_3x` bakes of it too; without them its font is scaled up from its 1x atlas (blurrier), never mixed with vanilla's bigger atlases. A texture can have a sharper `<name>@2x` image beside it in the same folder; it is drawn where the texture is stretched past its own size. The atlas links it to `<name>` (`TextureBinding.HiRes`) and leaves it out of the folder's count, numbering and random picks, so flag numbers and animation frames do not change. Vanilla's `@2x` art was made with the Real-ESRGAN upscaler (x4plus-anime for drawn art, x4plus for the painted planets and the main menu's photos), except the main menu's starfield (`MMenu/new_background`), which is a plain Lanczos resize: both models erase about half of its faint stars as noise and is kept in Git LFS (`.gitattributes`): a clone made without git-lfs has pointer files in their place, which the atlas skips. There is no `@3x` art: at 3x the `@2x` is stretched by 1.5 (why, and what adding `@3x` would take: `SpriteExtensions.Sharpest`).
 
 ---
 

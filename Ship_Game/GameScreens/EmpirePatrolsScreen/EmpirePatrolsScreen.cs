@@ -16,6 +16,7 @@ namespace Ship_Game
 {
     public sealed class EmpirePatrolsScreen : GameScreen
     {
+        protected override bool ScalesWithUI => true;
         public override bool HelpKeyOpensCodex => true;
 
         readonly Menu2 TitleBar;

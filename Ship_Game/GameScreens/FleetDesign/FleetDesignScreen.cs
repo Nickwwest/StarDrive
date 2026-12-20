@@ -25,6 +25,7 @@ namespace Ship_Game
 {
     public sealed partial class FleetDesignScreen : GameScreen
     {
+        protected override bool ScalesWithUI => true;
         public override bool HelpKeyOpensCodex => true;
 
         public readonly UniverseScreen Universe;
@@ -338,6 +339,10 @@ namespace Ship_Game
             SliderSize = new SizeSlider(sizerect, "Target UniverseRadius Preference");
             SliderSize.SetAmount(0.5f);
             SliderSize.Tooltip = GameText.DeterminesWhetherAShipPrefers;
+
+            // the design's info, shown when hovering a design in the list, is drawn over everything added after it
+            // (the Requisition... / Save Design... buttons): it was added first, so it was drawn under them
+            BringToFrontZOrder(ShipInfoOverlay);
 
             base.LoadContent();
         }

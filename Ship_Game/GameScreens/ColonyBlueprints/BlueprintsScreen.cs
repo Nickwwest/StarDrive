@@ -14,6 +14,7 @@ namespace Ship_Game
 {
     public partial class BlueprintsScreen : GameScreen
     {
+        protected override bool ScalesWithUI => true;
         public override bool HelpKeyOpensCodex => true;
 
         public bool PlanAreaHovered { get; private set; }

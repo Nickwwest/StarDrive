@@ -73,6 +73,7 @@ public class ScreenTest : StarDriveTest
                 Game.Tick();
 
             var shot = new ScreenShot { Name = name, Width = width, Height = height, UIScale = screen.LayoutScale };
+            GameBase.ScreenTarget = frame; // screens that draw through render targets of their own come back to it
             device.SetRenderTarget(frame);
             UIScale.OnTextDrawn = t => shot.Texts.Add(t);
             try
@@ -84,6 +85,7 @@ public class ScreenTest : StarDriveTest
             finally
             {
                 UIScale.OnTextDrawn = null;
+                GameBase.ScreenTarget = null;
             }
             device.SetRenderTarget(null);
 
@@ -100,6 +102,7 @@ public class ScreenTest : StarDriveTest
         }
         finally
         {
+            GameBase.ScreenTarget = null;
             device.SetRenderTarget(null);
             CloseScreensAndRestore(oldScale);
         }
@@ -129,6 +132,8 @@ public class ScreenTest : StarDriveTest
     {
         foreach (GameScreen screen in Game.Manager.Screens.Reverse().ToArray())
             Game.Manager.RemoveScreen(screen); // not ExitScreen: some screens save settings when they exit
+        // as the game does before a universe loads: the main menu's ships are in the 3D scene still, unloaded
+        Game.Manager.ClearScene();
         GlobalStats.UIScale = oldScale;
         Game.RestoreScreen();
     }
@@ -188,7 +193,7 @@ public class ScreenTest : StarDriveTest
     }
 
     // a text drawn twice a few pixels apart, a drop shadow or outline, counts once
-    static UIScale.TextDraw[] Merged(UIScale.TextDraw[] texts)
+    protected static UIScale.TextDraw[] Merged(UIScale.TextDraw[] texts)
     {
         var kept = new Array<UIScale.TextDraw>();
         foreach (UIScale.TextDraw t in texts)
@@ -211,7 +216,7 @@ public class ScreenTest : StarDriveTest
         return new RectF(t.Rect.X + trimX, t.Rect.Y + trimY, t.Rect.W - 2 * trimX, t.Rect.H - 2 * trimY);
     }
 
-    static UIScale.TextDraw[] Overlapping(UIScale.TextDraw[] texts)
+    protected static UIScale.TextDraw[] Overlapping(UIScale.TextDraw[] texts)
     {
         var bad = new Array<UIScale.TextDraw>();
         for (int i = 0; i < texts.Length; ++i)

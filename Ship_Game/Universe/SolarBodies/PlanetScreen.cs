@@ -5,6 +5,7 @@ namespace Ship_Game;
 
 public abstract class PlanetScreen : GameScreen
 {
+    protected override bool ScalesWithUI => true;
     public override bool HelpKeyOpensCodex => true;
 
     public readonly Planet P;

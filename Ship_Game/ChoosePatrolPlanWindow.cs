@@ -12,6 +12,7 @@ namespace Ship_Game
 {
     public sealed class ChoosePatrolPlan : GameScreen
     {
+        protected override bool ScalesWithUI => true;
         public override bool HelpKeyOpensCodex => true;
 
         public readonly Fleet Fleet;

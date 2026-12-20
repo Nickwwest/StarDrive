@@ -14,6 +14,7 @@ namespace Ship_Game.GameScreens
 {
     public sealed class InfiltrationScreen : GameScreen
     {
+        protected override bool ScalesWithUI => true;
         public override bool HelpKeyOpensCodex => true;
 
         public readonly UniverseScreen Universe;

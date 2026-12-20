@@ -73,6 +73,16 @@ namespace Ship_Game
 
         // The sharper @2x version of `t` (SubTexture.HiRes) where it lands on the screen well over its own size,
         // e.g. in a screen at 2x UI Scale, else `t`. `originScale` converts an origin in t's pixels to the result's.
+        //
+        // How the UI Scale's three sizes get their art:
+        //   1x: the texture itself.
+        //   2x: its `name@2x` (twice its size), drawn pixel for pixel.
+        //   3x: the same `name@2x`, stretched by 1.5. There is no `name@3x` art: stretching the @2x by 1.5 is hardly
+        //       softer than art made for 3x, which matters only on 5K+ screens, and @3x art would add about 900 MB
+        //       (2.25x the pixels of the @2x) to the repo's LFS storage. Adding it would take a `name@3x` lookup
+        //       beside the @2x one (GameContentManager.HiResSuffix, TextureAtlas.CreateLookup) and a matching
+        //       `*@3x.png` rule in .gitattributes.
+        // A texture with no @2x (a mod's, or a clone made without git-lfs) is stretched from its 1x art at 2x and 3x.
         static SubTexture Sharpest(SubTexture t, float destWidth, out float originScale)
         {
             SubTexture hi = t.HiRes;

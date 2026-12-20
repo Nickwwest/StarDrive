@@ -45,6 +45,10 @@ jobs:
         with:
           submodules: recursive
           fetch-depth: 0    # need full history + tags for commit summary
+          # the UI Scale's sharper art (game/Content/**/*@2x.png) is kept in Git LFS (see .gitattributes):
+          # without this the build gets 130-byte pointer files in their place, and the release ships
+          # without the sharper art (the game skips them and draws the 1x art stretched)
+          lfs: true
 
       - name: Compute build version
         id: version

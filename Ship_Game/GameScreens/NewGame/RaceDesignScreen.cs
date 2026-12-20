@@ -18,7 +18,7 @@ namespace Ship_Game
     public partial class RaceDesignScreen : GameScreen
     {
         readonly MainMenuScreen MainMenu;
-        readonly Array<TraitEntry> AllTraits = new();
+        internal readonly Array<TraitEntry> AllTraits = new();
         RacialTrait RaceSummary = new();
         UniverseParams P = UniverseParams.NewGame();
 
@@ -35,7 +35,7 @@ namespace Ship_Game
 
         Rectangle FlagRect;
         ScrollList<RaceArchetypeListItem> ChooseRaceList;
-        UITextBox DescriptionTextList;
+        internal UITextBox DescriptionTextList;
 
         public int FlagIndex { get; set; }
         public Color PlayerColor { get => Picker.CurrentColor; private set => Picker.CurrentColor = value; }
@@ -200,7 +200,6 @@ namespace Ship_Game
             DescriptionTextList.ItemsList.SetBackground(new Menu1(description));
             DescriptionTextList.ItemsList.ItemPadding = new Vector2(10, 0);
 
-            Add(new SelectedTraitsSummary(this));
 
             Picker = Add(new UIColorPicker(new Rectangle(ScreenWidth / 2 - 310, ScreenHeight / 2 - 280, 620, 560)));
             Picker.Visible = false;
@@ -346,6 +345,7 @@ namespace Ship_Game
             foreach (TraitEntry trait in AllTraits)
                 trait.Selected = false;
             TotalPointsUsed = P.RacialTraitPoints;
+            DoRaceDescription(); // the description and the points summary under it follow the traits
         }
 
         void OnLoadRaceClicked(UIButton b)
@@ -507,58 +507,56 @@ namespace Ship_Game
             batch.SafeEnd();
         }
 
-        class SelectedTraitsSummary : UIElementV2
+        // The points left and the selected traits, positive on the left and negative on the right, as rows under
+        // the description (one row per pair), so they scroll with it when the two do not fit in the panel.
+        // A scroll list's rows are all as tall as its first, one line of the description, so each row is one line
+        internal void AddSelectedTraitsSummary()
         {
-            readonly RaceDesignScreen Screen;
-            readonly Graphics.Font Font;
-            public SelectedTraitsSummary(RaceDesignScreen screen)
+            Graphics.Font font = LowRes ? Fonts.Arial10 : HiRes ? Fonts.Arial14Bold : Fonts.Arial12Bold;
+            string title = Localizer.Token(GameText.PointsToSpend);
+            float negativeX = font.TextWidth(title) + (LowRes ? 50 : HiRes ? 150 : 100);
+
+            TraitEntry[] selected = AllTraits.Filter(t => t.Selected).OrderByDescending(t => t.Trait.Cost).ToArray();
+            TraitEntry[] positive = selected.Filter(t => t.Trait.Cost >= 0);
+            TraitEntry[] negative = selected.Filter(t => t.Trait.Cost < 0);
+            static string Text(TraitEntry t) => t == null ? "" : $"({t.Trait.Cost}) {t.Trait.LocalizedName.Text}";
+
+            DescriptionTextList.AddLine("", font, Color.White); // a gap under the description
+            DescriptionTextList.AddElement(new SummaryRow(font, $"{title}: {TotalPointsUsed}", Color.White, "", negativeX));
+            for (int i = 0; i < System.Math.Max(positive.Length, negative.Length); ++i)
             {
-                Screen = screen;
-                Font = screen.LowRes ? Fonts.Arial10 
-                                     : screen.HiRes ? Fonts.Arial14Bold : Fonts.Arial12Bold;
+                DescriptionTextList.AddElement(new SummaryRow(font,
+                    Text(i < positive.Length ? positive[i] : null), Color.ForestGreen,
+                    Text(i < negative.Length ? negative[i] : null), negativeX));
+            }
+        }
+
+        // one row of the points summary: a positive trait, and a negative one `negativeX` to its right
+        sealed class SummaryRow : UIElementV2
+        {
+            readonly Graphics.Font Font;
+            readonly string LeftText, RightText;
+            readonly Color LeftColor;
+            readonly float NegativeX;
+
+            public SummaryRow(Graphics.Font font, string left, Color leftColor, string right, float negativeX)
+            {
+                Font = font; LeftText = left; LeftColor = leftColor; RightText = right; NegativeX = negativeX;
+                Size = new Vector2(negativeX + font.TextWidth(right), font.LineSpacing);
             }
 
-            public override bool HandleInput(InputState input)
-            {
-                return false;
-            }
+            public override bool HandleInput(InputState input) => false;
 
             public override void Draw(SpriteBatch batch, DrawTimes elapsed)
             {
-                float start = Screen.DescriptionTextList.ItemsList.NumEntries > 0
-                            ? Screen.DescriptionTextList.ItemsList.ItemAtBottom.Bottom
-                            : Screen.DescriptionTextList.Y;
-
-                var r = new Vector2(Screen.DescriptionTextList.X + 20, start + 20);
-                string title = Localizer.Token(GameText.PointsToSpend);
-                batch.DrawString(Font, $"{title}: {Screen.TotalPointsUsed}", r, Color.White);
-                r.Y += (Font.LineSpacing + 8);
-                Vector2 cursor = r;
-
-                int line = 0;
-                bool switchedToNegative = false;
-                foreach (TraitEntry t in Screen.AllTraits.OrderByDescending(t => t.Trait.Cost))
-                {
-                    if (t.Trait.Cost < 0 && !switchedToNegative)
-                    {
-                        switchedToNegative = true;
-                        line = 0;
-                        cursor.Y = r.Y;
-                        cursor.X += Font.TextWidth(title) + (Screen.LowRes ? 50 : Screen.HiRes ? 150 : 100);
-                    }
-
-                    if (t.Selected)
-                    {
-                        batch.DrawString(Font, $"({t.Trait.Cost}) {t.Trait.LocalizedName.Text}", cursor,
-                                               (t.Trait.Cost > 0 ? Color.ForestGreen: Color.Red));
-                        cursor.Y += (Font.LineSpacing + 2);
-                        line++;
-                    }
-                }
+                var pos = new Vector2(X + 10, Y);
+                if (LeftText.NotEmpty())
+                    batch.DrawString(Font, LeftText, pos, LeftColor);
+                if (RightText.NotEmpty())
+                    batch.DrawString(Font, RightText, new Vector2(pos.X + NegativeX, pos.Y), Color.Red);
             }
         }
-        
-        public enum GameMode
+                public enum GameMode
         {
             Sandbox, SpiralTwoArm, SpiralFourArm, SpiralBarred, SpiralMagellanic, Random, Ring, SmallClusters, BigClusters, Elimination, Corners
         }

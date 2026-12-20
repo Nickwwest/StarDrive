@@ -16,6 +16,7 @@ namespace Ship_Game
 {
     public sealed class AutomationWindow : GameScreen
     {
+        protected override bool ScalesWithUI => true;
         public bool IsOpen { get; private set; }
         readonly UniverseScreen Screen;
         UniverseState UState => Screen.UState;

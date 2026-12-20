@@ -25,8 +25,6 @@ namespace Ship_Game
         static readonly Color FleetLineColor    = new Color(255, 255, 255, 20).Premultiplied();
         static readonly Vector2 FleetNameOffset = new Vector2(10f, -6f);
 
-        // names and icons drawn over the universe (planets, systems, fleets) are as big as the UI Scale makes screens
-        static int LabelScale => UI.UIScale.ForScreens;
         public static float PulseTimer { get; private set; }
 
         void DrawSystemAndPlanetBrackets(SpriteBatch batch)
@@ -164,7 +162,7 @@ namespace Ship_Game
                 }
             }
 
-            graphics.SetRenderTarget(null);
+            graphics.SetScreenTarget();
 
             DrawBorders.Stop();
         }
@@ -224,9 +222,8 @@ namespace Ship_Game
         // size or IsContentLost flag will silently render at the wrong scale.
         void EnsureBackbufferSizedRTs(GraphicsDevice device)
         {
-            PresentationParameters pp = device.PresentationParameters;
-            int w = pp.BackBufferWidth;
-            int h = pp.BackBufferHeight;
+            int w = GameBase.ScreenWidth; // the back buffer, or a screen test's virtual screen
+            int h = GameBase.ScreenHeight;
 
             if (RtNeedsRebuild(MainTarget, w, h))
             {
@@ -262,6 +259,13 @@ namespace Ship_Game
         }
 
         void UpdateFogMap(SpriteBatch batch, GraphicsDevice device)
+        {
+            // the fog map is its own 512x512 picture of the universe, drawn in its own pixels, not the UI Scale's
+            using (UI.UIScale.Enter(null))
+                UpdateFogMapUnscaled(batch, device);
+        }
+
+        void UpdateFogMapUnscaled(SpriteBatch batch, GraphicsDevice device)
         {
             EnsureFogMapRenderTargets(device);
 
@@ -304,7 +308,7 @@ namespace Ship_Game
                 }
             }
             batch.SafeEnd();
-            device.SetRenderTarget(null);
+            device.SetScreenTarget();
             FogMap = back;
         }
 
@@ -336,7 +340,7 @@ namespace Ship_Game
             DrawSensorNodesHighlights(batch);
 
             batch.SafeEnd();
-            device.SetRenderTarget(null);
+            device.SetScreenTarget();
 
             DrawFogInfluence.Stop();
         }
@@ -368,7 +372,7 @@ namespace Ship_Game
             graphics.Clear(ClearOptions.Target | ClearOptions.DepthBuffer | ClearOptions.Stencil,
                            Color.Black, 1f, 0);
             Render(sr, batch, elapsed);
-            graphics.SetRenderTarget(null);
+            graphics.SetScreenTarget();
             
             OverlaysGroupTotalPerf.Start();
             {
@@ -410,7 +414,8 @@ namespace Ship_Game
                     && viewState < UnivScreenState.SystemView)
                 {
                     DistortionSources.Clear();
-                    Shields.BuildDistortionSources(PostDistortTarget.Width, PostDistortTarget.Height, DistortionSources);
+                    // UVs from projected positions, which are in the HUD's layout units (the screen / UI Scale)
+                    Shields.BuildDistortionSources(ScreenWidth, ScreenHeight, DistortionSources);
                     if (DistortionSources.Count > 0)
                     {
                         // Wall-clock seconds drive the ripple's animation
@@ -837,14 +842,14 @@ namespace Ship_Game
                 {
                     fleet = fleet,
                     ScreenPos = commandShipCenterOnScreen,
-                    ClickRadius = 15f * LabelScale
+                    ClickRadius = 15f
                 });
 
-                batch.Draw(icon, commandShipCenterOnScreen, fleet.Owner.EmpireColor, 0.0f, icon.CenterF, 0.35f * LabelScale, SpriteEffects.None, 1f);
+                batch.Draw(icon, commandShipCenterOnScreen, fleet.Owner.EmpireColor, 0.0f, icon.CenterF, 0.35f, SpriteEffects.None, 1f);
                 
                 if (!Player.DifficultyModifiers.HideTacticalData || debug || fleet.Owner.isPlayer || fleet.Owner.AlliedWithPlayer)
                 {
-                    batch.DrawDropShadowText(fleet.Name, commandShipCenterOnScreen + FleetNameOffset * LabelScale, Fonts.Arial8Bold.Scaled(LabelScale));
+                    batch.DrawDropShadowText(fleet.Name, commandShipCenterOnScreen + FleetNameOffset, Fonts.Arial8Bold);
                 }
 
                 if (debug)
@@ -1275,7 +1280,6 @@ namespace Ship_Game
             SubTexture icon_anomaly_small = ResourceManager.Texture("UI/icon_anomaly_small");
             SubTexture icon_troop = ResourceManager.Texture("UI/icon_troop");
             SubTexture icon_research = ResourceManager.Texture("NewUI/icon_science");
-            int s = LabelScale;
             for (int k = 0; k < UState.Systems.Count; k++)
             {
                 SolarSystem solarSystem = UState.Systems[k];
@@ -1290,13 +1294,13 @@ namespace Ship_Game
 
                     DrawPointerWithText(screenPosPlanet, planetNamePointer, textColor, planet.Name, textColor);
 
-                    // the row of icons under the name: each 18 apart and 14 tall, times the UI Scale
-                    var rowStart = new Vector2(screenPosPlanet.X + 10f*s, screenPosPlanet.Y + 60f*s);
+                    // the row of icons under the name: each 18 apart and 14 tall
+                    var rowStart = new Vector2(screenPosPlanet.X + 10f, screenPosPlanet.Y + 60f);
                     int slot = 0;
                     void DrawIcon(SubTexture icon, Color color, in LocalizedText tooltip, int width = 14)
                     {
                         DrawTextureWithToolTip(icon, color, tooltip, mousePos,
-                                               (int)rowStart.X + 18*s*slot, (int)rowStart.Y, width*s, 14*s);
+                                               (int)rowStart.X + 18*slot, (int)rowStart.Y, width, 14);
                         ++slot;
                     }
 
@@ -1340,12 +1344,11 @@ namespace Ship_Game
         public void DrawPointerWithText(Vector2 screenPos, SubTexture planetNamePointer, Color pointerColor, string text,
             Color textColor, Graphics.Font font = null, float xOffSet = 20f, float yOffSet = 34f)
         {
-            int s = LabelScale;
-            font = (font ?? Fonts.Tahoma10).Scaled(s);
-            ScreenManager.SpriteBatch.Draw(planetNamePointer, screenPos, pointerColor, 0f, Vector2.Zero, 0.5f*s, SpriteEffects.None, 1f);
+            font ??= Fonts.Tahoma10;
+            ScreenManager.SpriteBatch.Draw(planetNamePointer, screenPos, pointerColor, 0f, Vector2.Zero, 0.5f, SpriteEffects.None, 1f);
             Vector2 posOffSet = screenPos;
-            posOffSet.X += xOffSet*s;
-            posOffSet.Y += yOffSet*s;
+            posOffSet.X += xOffSet;
+            posOffSet.Y += yOffSet;
             posOffSet = posOffSet.ToFloored();
             ScreenManager.SpriteBatch.DrawDropShadowText(text, posOffSet, font, textColor);
         }

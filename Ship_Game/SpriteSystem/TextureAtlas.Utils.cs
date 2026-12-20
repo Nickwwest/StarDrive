@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using Microsoft.Xna.Framework.Graphics;
 using SDUtils;
@@ -44,6 +45,8 @@ namespace Ship_Game.SpriteSystem
             foreach (FileInfo info in textureFiles)
             {
                 string texName = info.NameNoExt();
+                if (IsHiRes(texName) && !IsPng(info))
+                    continue; // not a picture: in a clone made without git-lfs it is a small LFS pointer (see .gitattributes)
                 if (uniqueTextures.TryGetValue(texName, out FileInfo existing))
                 {
                     if (existing.Extension == "xnb") // only replace if old was xnb
@@ -52,6 +55,21 @@ namespace Ship_Game.SpriteSystem
                 else uniqueTextures.Add(texName, info);
             }
             return uniqueTextures.Values.ToArr();
+        }
+
+        static readonly byte[] PngSignature = { 0x89, (byte)'P', (byte)'N', (byte)'G', 0x0D, 0x0A, 0x1A, 0x0A };
+
+        // whether `file` starts as a PNG file does
+        static bool IsPng(FileInfo file)
+        {
+            try
+            {
+                using FileStream fs = file.OpenRead();
+                var head = new byte[PngSignature.Length];
+                return fs.Read(head, 0, head.Length) == head.Length && head.AsSpan().SequenceEqual(PngSignature);
+            }
+            catch (IOException) { return false; }
+            catch (UnauthorizedAccessException) { return false; }
         }
 
         static ulong CreateHash(FileInfo[] textures)

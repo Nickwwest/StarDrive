@@ -15,6 +15,7 @@ namespace Ship_Game.Ships;
 // the salvageable derelicts the player knows of in one system, opened from its Exotic Systems row, with orders to salvage or recover each and the count of the player's salvage ships at work and idle; the game does not run under it, a covered universe running only the queued work of clicks, so it reads the goals as it opens and again once each click has reached the sim thread; opened over the running game, it pauses it
 public sealed class SystemDerelictsScreen : GameScreen
 {
+    protected override bool ScalesWithUI => true;
     public override bool HelpKeyOpensCodex => true;
 
     readonly UniverseScreen Universe;

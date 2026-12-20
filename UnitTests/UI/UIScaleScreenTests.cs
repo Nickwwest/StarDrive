@@ -3,6 +3,7 @@ using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SDUtils;
 using Ship_Game;
+using Ship_Game.Gameplay;
 using Ship_Game.GameScreens.MainMenu;
 using Ship_Game.GameScreens.NewGame;
 using Ship_Game.UI;
@@ -44,6 +45,26 @@ public class UIScaleScreenTests : ScreenTest
     [TestMethod] public void CodexScales()      => CheckScreen(typeof(Ship_Game.Codex.CodexScreen), () => new Ship_Game.Codex.CodexScreen(MainMenu()));
     [TestMethod] public void LoadGameScales()   => CheckScreen(typeof(LoadSaveScreen), () => new LoadSaveScreen(MainMenu()));
     [TestMethod] public void RaceDesignScales() => CheckScreen(typeof(RaceDesignScreen), RaceDesign);
+    // with many traits the description and the points summary under it do not fit in their panel: the summary is
+    // rows of the description's list, so a scrollbar appears and it scrolls into view, never drawn past the panel
+    [TestMethod]
+    public void TheRaceDescriptionAndPointsSummaryScrollInTheirPanel()
+    {
+        LoadAllGameData();
+        OnScreen(1280, 720, 1, () =>
+        {
+            RaceDesignScreen race = RaceDesign();
+            foreach (TraitEntry t in race.AllTraits)
+                t.Selected = true;
+            race.DoRaceDescription();
+            ScrollList<UITextBox.TextBoxItem> list = race.DescriptionTextList.ItemsList;
+            list.Update(0f);
+
+            int selected = race.AllTraits.Count(t => t.Selected && t.Trait.Cost >= 0);
+            Assert.IsTrue(list.NumEntries > selected, $"the summary's rows are in the list: {list.NumEntries} rows for {selected} positive traits");
+            Assert.IsTrue(list.HasScrollBar, "the description and summary do not fit, so the panel has a scrollbar");
+        });
+    }
     [TestMethod] public void LoadRaceScales()   => CheckScreen(typeof(LoadRaceScreen), () => new LoadRaceScreen(RaceDesign()));
     [TestMethod] public void LoadSetupScales()  => CheckScreen(typeof(LoadNewGameSetupScreen), () => new LoadNewGameSetupScreen(RaceDesign()));
     [TestMethod] public void GameSetupScales()  => CheckScreen(typeof(GameSetupScreen), () => new GameSetupScreen(RaceDesign()));

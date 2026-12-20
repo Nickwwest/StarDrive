@@ -14,6 +14,7 @@ namespace Ship_Game
     // remnant story progression), opened from the minimap. Styled after ShipDesignIssuesScreen.
     public sealed class ImportantEventsScreen : GameScreen
     {
+        protected override bool ScalesWithUI => true;
         public override bool HelpKeyOpensCodex => true;
 
         readonly Menu2 Window;

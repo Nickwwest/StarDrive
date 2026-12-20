@@ -11,6 +11,7 @@ namespace Ship_Game.GameScreens.Espionage
 {
     public sealed class EspionageScreen : GameScreen
     {
+        protected override bool ScalesWithUI => true;
         public override bool HelpKeyOpensCodex => true;
 
         public UniverseScreen Universe;

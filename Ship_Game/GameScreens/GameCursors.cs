@@ -17,6 +17,7 @@ namespace Ship_Game.GameScreens
         public Cursor OSCursor;
         public Texture2D SoftwareCursor;
         public Vector2 HotSpot;
+        public float ImageScale = 1f; // 2 when it was loaded from the sharper `name@2x` file
 
         // what it was loaded from, to load it again at another UI Scale
         internal string FileName;
@@ -31,6 +32,7 @@ namespace Ship_Game.GameScreens
             OSCursor = loaded.OSCursor;
             SoftwareCursor = loaded.SoftwareCursor;
             HotSpot = loaded.HotSpot;
+            ImageScale = loaded.ImageScale;
             return old;
         }
     }
@@ -103,7 +105,7 @@ namespace Ship_Game.GameScreens
                 game.IsMouseVisible = false;
                 batch.SafeBegin();
                 batch.Draw(CurrentCursor.SoftwareCursor, cursorScreenPos, null, Color.White, 0f, 
-                           CurrentCursor.HotSpot, LoadedScale, SpriteEffects.None, 1f);
+                           CurrentCursor.HotSpot, LoadedScale / CurrentCursor.ImageScale, SpriteEffects.None, 1f);
                 batch.SafeEnd();
             }
             else
@@ -152,6 +154,10 @@ namespace Ship_Game.GameScreens
             CurrentOSCursor = TargetForm?.Cursor; // as set above; the next draw sets the one it wants
         }
 
+        // "Cursors/Regular.png" -> "Cursors/Regular@2x.png"
+        public static string HiResFileName(string fileName)
+            => Path.ChangeExtension(fileName, null) + Data.GameContentManager.HiResSuffix + Path.GetExtension(fileName);
+
         static GameCursor LoadCursor(GameBase game, bool software, string fileName, float hotSpotX=0f, float hotSpotY=0f)
         {
             FileInfo file = ResourceManager.GetModOrVanillaFile(fileName);
@@ -161,7 +167,15 @@ namespace Ship_Game.GameScreens
                 return Regular;
             }
 
-            var wrappedCursor = new GameCursor { FileName = fileName, Software = software, HotSpotX = hotSpotX, HotSpotY = hotSpotY };
+            // drawn 2x or bigger: the sharper `name@2x` version, if there is one
+            float imageScale = 1f;
+            if (LoadedScale >= 2 && ResourceManager.GetModOrVanillaFile(HiResFileName(fileName)) is FileInfo hiRes)
+            {
+                file = hiRes;
+                imageScale = 2f;
+            }
+
+            var wrappedCursor = new GameCursor { FileName = fileName, Software = software, HotSpotX = hotSpotX, HotSpotY = hotSpotY, ImageScale = imageScale };
             if (software)
             {
                 // Direct PNG load with premultiplyAlpha:true — software cursors are
@@ -191,10 +205,10 @@ namespace Ship_Game.GameScreens
                         return null; // uhhh, is the file corrupted?
                     }
                 }
-                int scale = LoadedScale;
-                if (scale > 1) // an OS cursor is shown at its own size, so it is made bigger
+                float scale = LoadedScale / imageScale;
+                if (scale > 1f) // an OS cursor is shown at its own size, so it is made bigger
                 {
-                    var scaled = new Bitmap(bitmap.Width * scale, bitmap.Height * scale);
+                    var scaled = new Bitmap((int)(bitmap.Width * scale), (int)(bitmap.Height * scale));
                     using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(scaled))
                     {
                         g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;

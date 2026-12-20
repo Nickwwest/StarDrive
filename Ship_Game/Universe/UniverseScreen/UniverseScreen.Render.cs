@@ -212,8 +212,8 @@ namespace Ship_Game
             }
         }
 
-        // solar system names over the universe, as big as the UI Scale makes screens
-        static Graphics.Font SysLabelFont => SolarsystemOverlay.SysFont.Scaled(LabelScale);
+        // solar system names over the universe
+        static Graphics.Font SysLabelFont => SolarsystemOverlay.SysFont;
 
         void DrawSolarSystemNames(SpriteBatch batch, SolarSystem sys)
         {
@@ -282,8 +282,8 @@ namespace Ship_Game
 
         void DrawSolarSystemAnomalyAndDangerIcons(SpriteBatch batch, SolarSystem sys, Vector2 sysPos)
         {
-            sysPos.Y -= 3f*LabelScale;
-            sysPos.X += SysLabelFont.TextWidth(sys.Name) + 6f*LabelScale;
+            sysPos.Y -= 3f;
+            sysPos.X += SysLabelFont.TextWidth(sys.Name) + 6f;
 
             if (Player.KnownEnemyStrengthIn(sys) > 0f)
             {
@@ -317,15 +317,14 @@ namespace Ship_Game
         }
 
         // One icon in the row after a solar system's name, flashing, with a tooltip on hover; then `pos` steps right.
-        // Drawn at its own size (or `size`), all of it times the UI Scale (LabelScale).
+        // Drawn at its own size (or `size`).
         void DrawSystemIcon(SpriteBatch batch, SubTexture icon, ref Vector2 pos, LocalizedText tooltip,
                             float gapBefore = 0f, Vector2? size = null)
         {
-            int s = LabelScale;
-            pos.X += gapBefore * s;
-            Vector2 iconSize = (size ?? icon.SizeF) * s;
+            pos.X += gapBefore;
+            Vector2 iconSize = size ?? icon.SizeF;
             var rect = new RectF(pos.X, pos.Y, iconSize.X, iconSize.Y);
-            pos.X += 20f * s;
+            pos.X += 20f;
 
             batch.Draw(icon, rect, CurrentFlashColor);
             if (rect.HitTest(Input.CursorPosition))

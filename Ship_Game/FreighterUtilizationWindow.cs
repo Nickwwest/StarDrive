@@ -12,6 +12,7 @@ namespace Ship_Game
 {
     public sealed class FreighterUtilizationWindow : GameScreen
     {
+        protected override bool ScalesWithUI => true;
         public bool IsOpen { get; private set; }
         public float TotalUtilizedCargo;
         readonly UniverseScreen Screen;

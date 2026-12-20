@@ -34,7 +34,22 @@ public class TextureBinding
         SourcePath = t.SourcePath;
     }
 
+    /// <summary>
+    /// The sharper `name@2x` version from the same folder, if there is one (TextureAtlas links it):
+    /// SubTexture.HiRes, drawn where this one is stretched well over its own size by the UI Scale
+    /// </summary>
+    internal TextureBinding HiRes;
+
     public SubTexture GetOrLoadTexture()
+    {
+        SubTexture t = GetOrLoadThis();
+        // not on the shared placeholder that stands in for a file that would not load
+        if (HiRes != null && t != null && t.HiRes == null && (UnpackedPath == null || Texture != null))
+            t.HiRes = HiRes.GetOrLoadTexture();
+        return t;
+    }
+
+    SubTexture GetOrLoadThis()
     {
         if (SubTex != null)
             return SubTex;

@@ -31,6 +31,13 @@ namespace Ship_Game
         public static Vector2 ScreenCenter { get; protected set; }
         public static int MainThreadId { get; protected set; }
 
+        /// <summary>
+        /// Where screens draw when not drawing into a render target of their own: null, the back buffer.
+        /// A screen that switches to its own target switches back with SetScreenTarget(), not SetRenderTarget(null),
+        /// so screen tests can draw a whole screen, post-processing and all, into a virtual screen of any size.
+        /// </summary>
+        public static RenderTarget2D ScreenTarget;
+
         public static GameBase Base;
         public new GameContentManager Content { get; }
         public static GameContentManager GameContent => Base?.Content;

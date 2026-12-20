@@ -10,6 +10,7 @@ namespace Ship_Game
 {
     public sealed class ExoticBonusesWindow : GameScreen
     {
+        protected override bool ScalesWithUI => true;
         public bool IsOpen { get; private set; }
         readonly UniverseScreen Screen;
         Submenu ConstructionSubMenu;

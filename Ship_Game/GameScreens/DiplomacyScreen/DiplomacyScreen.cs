@@ -15,6 +15,7 @@ namespace Ship_Game.GameScreens.DiplomacyScreen
 {
     public sealed class DiplomacyScreen : GameScreen
     {
+        protected override bool ScalesWithUI => true;
         public override bool HelpKeyOpensCodex => true;
 
         Rectangle Portrait;

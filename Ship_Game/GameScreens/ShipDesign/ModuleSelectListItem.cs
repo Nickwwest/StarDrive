@@ -33,6 +33,11 @@ namespace Ship_Game
             }
         }
 
+        // The rotate/turret/obsolete icons at the right of a row end 260 after the row's start, or before the scrollbar
+        // where the list is narrower than that: their X is moved left by this much (0 or less)
+        public float IconsShift => System.Math.Min(0f, (List.ScrollBarLeft - 4f) - (List.X + 15 + 260));
+        public float IconsRight => List.X + 15 + 260 + IconsShift;
+
         void DrawModule(SpriteBatch batch)
         {
             ShipModule m = Module;
@@ -73,10 +78,11 @@ namespace Ship_Game
             batch.DrawString(Fonts.Arial8Bold, size, tCursor, Color.Gray);
             tCursor.X += Fonts.Arial8Bold.MeasureString(size).X;
 
+            var iCursor = new Vector2(bCursor.X + (int)IconsShift, bCursor.Y); // the icons' row start
             if (m.InstalledWeapon?.IsTurret == true && !m.DisableRotation)
             {
-                var rotateRect = new Rectangle((int)bCursor.X + 240, (int)bCursor.Y + 3, 15, 16);
-                var turretRect = new Rectangle((int)bCursor.X + 238, (int)bCursor.Y + 20, 18, 20);
+                var rotateRect = new Rectangle((int)iCursor.X + 240, (int)bCursor.Y + 3, 15, 16);
+                var turretRect = new Rectangle((int)iCursor.X + 238, (int)bCursor.Y + 20, 18, 20);
                 batch.Draw(ResourceManager.Texture("UI/icon_can_rotate"), rotateRect, Color.White);
                 batch.Draw(ResourceManager.Texture("NewUI/icon_turret"), turretRect, Color.White);
                 if (rotateRect.HitTest(GameBase.ScreenManager.input.CursorPosition) || turretRect.HitTest(GameBase.ScreenManager.input.CursorPosition))
@@ -84,14 +90,14 @@ namespace Ship_Game
             }
             else if (!m.DisableRotation)
             {
-                var rotateRect = new Rectangle((int)bCursor.X + 240, (int)bCursor.Y + 3, 20, 22);
+                var rotateRect = new Rectangle((int)iCursor.X + 240, (int)bCursor.Y + 3, 20, 22);
                 batch.Draw(ResourceManager.Texture("UI/icon_can_rotate"), rotateRect, Color.White);
                 if (rotateRect.HitTest(GameBase.ScreenManager.input.CursorPosition))
                     ToolTip.CreateTooltip(GameText.IndicatesThatThisModuleCan);
             }
             else if (m.InstalledWeapon?.IsTurret == true)
             {
-                var turretRect = new Rectangle((int)bCursor.X + 235, (int)bCursor.Y + 3, 25, 23);
+                var turretRect = new Rectangle((int)iCursor.X + 235, (int)bCursor.Y + 3, 25, 23);
                 batch.Draw(ResourceManager.Texture("NewUI/icon_turret"), turretRect, Color.White);
                 if (turretRect.HitTest(GameBase.ScreenManager.input.CursorPosition))
                     ToolTip.CreateTooltip(GameText.IndicatesThisModuleHasA);
@@ -99,7 +105,7 @@ namespace Ship_Game
 
             if (isObsolete)
             {
-                var obsoleteRect = new Rectangle((int)bCursor.X + 220, (int)bCursor.Y + 22, 17, 17);
+                var obsoleteRect = new Rectangle((int)iCursor.X + 220, (int)bCursor.Y + 22, 17, 17);
                 batch.Draw(ResourceManager.Texture("NewUI/icon_queue_delete"), obsoleteRect, Color.Red);
                 if (obsoleteRect.HitTest(GameBase.ScreenManager.input.CursorPosition))
                     ToolTip.CreateTooltip(GameText.ThisModuleWasMarkedAs);

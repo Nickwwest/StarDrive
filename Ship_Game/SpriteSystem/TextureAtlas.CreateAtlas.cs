@@ -2,10 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using Microsoft.Xna.Framework.Graphics;
 using Color = Microsoft.Xna.Framework.Color;
 using SDUtils;
 using Ship_Game.Data.Texture;
+using Ship_Game.Data;
 using Rectangle = SDGraphics.Rectangle;
 
 namespace Ship_Game.SpriteSystem
@@ -227,7 +229,13 @@ namespace Ship_Game.SpriteSystem
         {
             foreach (TextureInfo t in textures)
                 Lookup[t.Name] = new TextureBinding(this, t);
-            Sorted = Lookup.Values.ToArr();
+
+            // a `name@2x` is the sharper version of `name`, found through it: it is not one of the folder's textures
+            // to count, number or pick at random (flags are numbered, animations are frames in order)
+            foreach (TextureBinding b in Lookup.Values)
+                if (!IsHiRes(b.Name) && Lookup.TryGetValue(b.Name + GameContentManager.HiResSuffix, out TextureBinding hiRes))
+                    b.HiRes = hiRes;
+            Sorted = Lookup.Values.Where(b => !IsHiRes(b.Name)).ToArray();
             Array.Sort(Sorted, (a, b) => string.CompareOrdinal(a.Name, b.Name));
         }
 

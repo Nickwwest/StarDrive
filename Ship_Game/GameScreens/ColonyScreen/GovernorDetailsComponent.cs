@@ -292,8 +292,10 @@ namespace Ship_Game
             BlueprintsLink.Pos      = new Vector2(X + 10, Y + 160);
             Blueprintsoverview.Pos  = ColonyBlueprints.Pos;
             Blueprintsoverview.Text = GetParsedBlueprintsOverview();
-            BlueprintsEnableGov.Pos  = new Vector2(X + 10, Bottom - 60);
-            BlueprintsEnableGov.Text = GameText.BluePrintsEnableGovernorToLoad;
+            BlueprintsEnableGov.Text = Font.ParseText(Localizer.Token(GameText.BluePrintsEnableGovernorToLoad), BlueprintsTextWidth);
+            int enableGovLines = BlueprintsEnableGov.Text.Text.Split('\n').Length;
+            // its last line where its one line was, ending above the buttons
+            BlueprintsEnableGov.Pos  = new Vector2(X + 10, Bottom - 60 - (enableGovLines - 1) * Font.LineSpacing);
 
             CreateBlueprints.Pos   = new Vector2(X+ 10,  Y+ Height - 30);
             EditBlueprints.Pos     = new Vector2(X + Width - 240, CreateBlueprints.Y);
@@ -398,11 +400,18 @@ namespace Ship_Game
             return Font.ParseText(Planet.ColonyTypeInfoText, maxWidth);
         }
 
+        // the width text in the blueprints tab wraps to: it starts 10 in from the panel's left and keeps 10 from its right
+        // (the panel's width, not its Right: Right is from the screen's left, so the panel's place on screen
+        // made text run past it, in Empire Management where the panel sits far to the right)
+        float BlueprintsTextWidth => Width - 20;
+
         string GetParsedBlueprintsOverview()
         {
-            float maxWidth = Right - 30;
-            return Font.ParseText(Localizer.Token(GameText.BluePrintsOverView), maxWidth);
+            return Font.ParseText(Localizer.Token(GameText.BluePrintsOverView), BlueprintsTextWidth);
         }
+
+        /// <summary>The blueprints tab's texts that run to the panel's width, for tests: each line must fit in it, 10 in from each side</summary>
+        public UILabel[] BlueprintsWrappedTexts => new[] { Blueprintsoverview, BlueprintsEnableGov };
 
         void OnColonyTypeChanged(Planet.ColonyType type)
         {

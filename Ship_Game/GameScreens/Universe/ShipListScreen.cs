@@ -15,6 +15,8 @@ namespace Ship_Game
 {
     public sealed class ShipListScreen : GameScreen
     {
+        protected override bool ScalesWithUI => true; // its rows, not only their text, drawn bigger by the UI Scale
+
         public override bool HelpKeyOpensCodex => true;
 
         public readonly UniverseScreen Universe;

@@ -1,3 +1,4 @@
+using Ship_Game.Graphics;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -464,6 +465,10 @@ namespace Ship_Game
                             ? $" [DeviceRemovedReason: {TryGetDeviceRemovedReason(GraphicsDevice) ?? "(unavailable)"}]"
                             : "";
                         Log.Error(e, $"Draw Screen failed: {screen.GetType().GetTypeName()}{extra}");
+                        // a screen that failed while drawing into a render target of its own would leave it
+                        // bound, and the frame could not be presented (nor would any frame after)
+                        try { GraphicsDevice.SetScreenTarget(); }
+                        catch (Exception unbind) { Log.Error(unbind, "Draw Screen failed: could not unbind its render target"); }
                         if (!batch.SafeEnd())
                         {
                             Log.Error("Draw Screen fatal error: batch end failed");

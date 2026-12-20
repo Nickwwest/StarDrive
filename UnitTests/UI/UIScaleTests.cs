@@ -111,4 +111,15 @@ public class UIScaleTests : StarDriveTest
             GlobalStats.UIScaleDebug = saved;
         }
     }
+
+    [TestMethod]
+    public void TheFirstLaunchFillsScreensBiggerThan1440p()
+    {
+        Assert.AreEqual((3840, 2160), GlobalStats.FirstLaunchResolution(3840, 2160));
+        Assert.AreEqual((3440, 1440), GlobalStats.FirstLaunchResolution(3440, 1440));
+        Assert.AreEqual((1920, 1080), GlobalStats.FirstLaunchResolution(1920, 1080));
+        Assert.AreEqual((800, 600), GlobalStats.FirstLaunchResolution(640, 480));
+        // and a 4K screen gets the 2x UI Scale by default, so it is readable
+        Assert.AreEqual(2, UIScale.DefaultFor(3840, 2160));
+    }
 }

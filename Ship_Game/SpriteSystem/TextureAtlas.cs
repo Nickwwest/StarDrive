@@ -119,6 +119,9 @@ namespace Ship_Game.SpriteSystem
 
         public int Count => Sorted.Length;
 
+        /// <summary>Whether `name` is the sharper version of another texture: `name@2x`</summary>
+        public static bool IsHiRes(string name) => name.EndsWith(GameContentManager.HiResSuffix, StringComparison.OrdinalIgnoreCase);
+
         public SubTexture this[int index] => Sorted[index].GetOrLoadTexture();
         public SubTexture this[string name] => Lookup[name].GetOrLoadTexture();
         public TextureBinding GetBinding(int index) => Sorted[index];
@@ -143,11 +146,8 @@ namespace Ship_Game.SpriteSystem
         void Dispose(bool disposing)
         {
             Mem.Dispose(ref Atlas);
-            for (int i = 0; i < Sorted.Length; ++i)
-            {
-                TextureBinding l = Sorted[i];
+            foreach (TextureBinding l in Lookup.Values) // the hi-res ones too, which are not in Sorted
                 Mem.Dispose(ref l.Texture);
-            }
             Sorted = Empty<TextureBinding>.Array;
             Lookup.Clear();
             Path = null;
@@ -235,8 +235,8 @@ namespace Ship_Game.SpriteSystem
         public int GetUsedMemory()
         {
             int numBytes = GameContentManager.TextureSize(Atlas);
-            for (int i = 0 ; i < Sorted.Length; ++i)
-                numBytes += GameContentManager.TextureSize(Sorted[i].Texture);
+            foreach (TextureBinding b in Lookup.Values) // the hi-res ones too
+                numBytes += GameContentManager.TextureSize(b.Texture);
             return numBytes;
         }
 

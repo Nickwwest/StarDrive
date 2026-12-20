@@ -138,6 +138,7 @@
     <Compile Include="Graphics\MeshLightingEffectTests.cs" />
     <Compile Include="Graphics\ModelTextureTests.cs" />
     <Compile Include="Graphics\TextureCacheTests.cs" />
+    <Compile Include="Graphics\HiResTextureTests.cs" />
     <Compile Include="Graphics\ParticleManagerTests.cs" />
     <Compile Include="Graphics\ParticleVertexBufferTests.cs" />
     <Compile Include="Graphics\PostProcessChainTests.cs" />
@@ -366,7 +367,7 @@
     <Compile Include="UI\MockInputProvider.cs" />
     <Compile Include="UI\UIScaleTests.cs" />
     <Compile Include="UI\ScreenTest.cs" />
-    <Compile Include="UI\UIScaleScreenTests.cs" /><Compile Include="UI\ProgressBarTests.cs" /><Compile Include="UI\FontInkTests.cs" />
+    <Compile Include="UI\UIScaleScreenTests.cs" /><Compile Include="UI\ProgressBarTests.cs" /><Compile Include="UI\FontInkTests.cs" /><Compile Include="UI\UniverseScreenScaleTests.cs" />
     <Compile Include="UI\TestScrollList.cs" />
     <Compile Include="UI\TestTooltipSuppression.cs" />
     <Compile Include="UI\TestUIElement.cs" />

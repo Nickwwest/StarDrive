@@ -18,6 +18,7 @@ namespace Ship_Game
 {
     public sealed class MainDiplomacyScreen : GameScreen
     {
+        protected override bool ScalesWithUI => true;
         public override bool HelpKeyOpensCodex => true;
 
         UniverseScreen Universe;
@@ -26,6 +27,8 @@ namespace Ship_Game
         Menu2 TitleBar;
         Vector2 TitlePos;
         Menu2 DMenu;
+        /// <summary>The window the columns are in, for tests</summary>
+        public Rectangle WindowRect { get; private set; }
 
         public Rectangle SelectedInfoRect;
         public Rectangle IntelligenceRect;
@@ -545,7 +548,7 @@ namespace Ship_Game
 
         void AddStat(string text, string value, Color color)
         {
-            BonusBox.AddElement(new BonusLine(text, value, color));
+            BonusBox.AddElement(new BonusLine(text, value, color, OperationsRect.Width - 58));
         }
 
         void AddStat(string text, float value, bool OppositeBonuses)
@@ -582,12 +585,13 @@ namespace Ship_Game
             readonly string Value;
             readonly Color TextColor;
 
-            public BonusLine(string label, string value, Color color)
+            // `width`: where the value ends, its right edge; the column's text width
+            public BonusLine(string label, string value, Color color, float width)
             {
                 Label = label;
                 Value = value;
                 TextColor = color;
-                Size = new Vector2(310f, Fonts.Arial12Bold.LineSpacing);
+                Size = new Vector2(width, Fonts.Arial12Bold.LineSpacing);
             }
 
             public override bool HandleInput(InputState input) => false;
@@ -596,7 +600,7 @@ namespace Ship_Game
             {
                 Vector2 pos = Pos.ToFloored();
                 batch.DrawString(Fonts.Arial12, Label, pos, TextColor);
-                var valuePos = new Vector2(pos.X + 310f - Fonts.Arial12Bold.MeasureString(Value).X, pos.Y);
+                var valuePos = new Vector2(pos.X + Width - Fonts.Arial12Bold.MeasureString(Value).X, pos.Y);
                 batch.DrawString(Fonts.Arial12Bold, Value, valuePos.ToFloored(), TextColor);
             }
         }
@@ -728,10 +732,15 @@ namespace Ship_Game
             LeftRect = new Rectangle((int)screenWidth / 2 - 700, (screenHeight > 768f ? titleRect.Y + titleRect.Height + 5 : 44), 1400, 774);
             Rectangle menuRect = HelperFunctions.WidenForRaceRow(LeftRect, Universe.UState.MajorEmpires.Length);
             DMenu = new Menu2(menuRect);
+            WindowRect = menuRect;
             Add(new CloseButton(menuRect.Right - 40, menuRect.Y + 20));
-            SelectedInfoRect = new Rectangle(LeftRect.X + 60, LeftRect.Y + 250, 368, 450);
-            IntelligenceRect = new Rectangle(SelectedInfoRect.X + SelectedInfoRect.Width + 30, SelectedInfoRect.Y, 368, 450);
-            OperationsRect = new Rectangle(IntelligenceRect.X + IntelligenceRect.Width + 30, SelectedInfoRect.Y, 368, 450);
+            // the three columns (the empire, its intelligence, its bonuses) fill the window's width evenly:
+            // the same margin at each side, 30 between them. They were 368 wide each, leaving a gap on the right
+            const int columnMargin = 60, columnGap = 30;
+            int columnW = (menuRect.Width - 2 * columnMargin - 2 * columnGap) / 3;
+            SelectedInfoRect = new Rectangle(menuRect.X + columnMargin, LeftRect.Y + 250, columnW, 450);
+            IntelligenceRect = new Rectangle(SelectedInfoRect.Right + columnGap, SelectedInfoRect.Y, columnW, 450);
+            OperationsRect = new Rectangle(IntelligenceRect.Right + columnGap, SelectedInfoRect.Y, columnW, 450);
             IntelBox = Add(new UITextBox(RowsUnderTitle(IntelligenceRect, 2f), useBorder: false, Font12));
             IntelBox.ItemsList.ItemPadding = new(0f, 2f);
             BonusBox = Add(new UITextBox(RowsUnderTitle(OperationsRect, 0f), useBorder: false));

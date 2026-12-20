@@ -150,10 +150,12 @@ namespace Ship_Game.Universe.SolarBodies
             batch.Draw(Icon, rect, Color.White);
         }
 
+        // in the sprite batch's units: the viewport projects to screen pixels, the batch draws them UI Scale times
+        // bigger, so this is divided by it (the sun's size, from two of these, comes out in the same units)
         static Vector2 ScreenPosition(Vector2 pos, in Matrix view, in Matrix projection)
         {
-            return new Vector3(GameBase.Viewport.Project(pos.ToVec3(), 
-                            projection, view, Matrix.Identity)).ToVec2();
+            return new Vector3(GameBase.Viewport.Project(pos.ToVec3(),
+                            projection, view, Matrix.Identity)).ToVec2() / UI.UIScale.Current;
         }
 
         public void DrawLowResSun(SpriteBatch batch, SolarSystem sys, in Matrix view, in Matrix projection)
