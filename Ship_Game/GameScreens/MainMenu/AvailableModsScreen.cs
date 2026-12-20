@@ -16,6 +16,9 @@ namespace Ship_Game.GameScreens.MainMenu;
 /// </summary>
 public sealed class AvailableModsScreen : GameScreen
 {
+    // drawn at the UI Scale (see UI.UIScale)
+    protected override bool ScalesWithUI => true;
+
     public enum ModState { Checking, Unavailable, NotInstalled, UpdateAvailable, UpToDate, DevCopy }
 
     public sealed class AvailableMod
@@ -132,6 +135,8 @@ public sealed class AvailableModsScreen : GameScreen
 
     void CheckLatestVersions()
     {
+        if (GlobalStats.IsUnitTest)
+            return; // tests stay offline, and see the same "Checking..." every time
         CheckTask = Parallel.Run(() =>
         {
             foreach (AvailableMod mod in Mods)

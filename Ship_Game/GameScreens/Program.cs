@@ -260,6 +260,11 @@ internal static class Program
         CultureInfo.DefaultThreadCurrentCulture   = CultureInfo.InvariantCulture;
         CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
 
+        // Draw at the monitor's real resolution. Without this, Windows display scaling (e.g. 125%) gives the game
+        // a smaller virtual screen and stretches its picture, which blurs it and leaves too little room for the
+        // 2x UI Scale (see UI.UIScale). Must come before any window is made.
+        System.Windows.Forms.Application.SetHighDpiMode(System.Windows.Forms.HighDpiMode.SystemAware);
+
         EnsureNativeDependenciesLoadable();
 
         try

@@ -25,6 +25,9 @@ namespace Ship_Game.GameScreens.MainMenu
         UIElementContainer VersionArea;
         MainMenuType Type;
 
+        // drawn at the UI Scale: its YAML layout and the version labels see the screen divided by it
+        protected override bool ScalesWithUI => true;
+
         public MainMenuScreen(MainMenuType type = MainMenuType.Default) : base(null /*no parent*/, toPause: null)
         {
             CanEscapeFromScreen = false;

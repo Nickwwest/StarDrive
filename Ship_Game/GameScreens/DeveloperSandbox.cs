@@ -8,6 +8,9 @@ namespace Ship_Game
 {
     internal class DeveloperSandbox : GameScreen
     {
+        // drawn at the UI Scale (see UI.UIScale)
+        protected override bool ScalesWithUI => true;
+
         DeveloperUniverse Universe;
         TaskResult<DeveloperUniverse> CreateTask;
 

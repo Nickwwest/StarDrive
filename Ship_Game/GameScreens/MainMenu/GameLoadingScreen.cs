@@ -12,6 +12,9 @@ namespace Ship_Game
 {
     public sealed class GameLoadingScreen : GameScreen
     {
+        // drawn at the UI Scale (see UI.UIScale)
+        protected override bool ScalesWithUI => true;
+
         readonly ScreenMediaPlayer LoadingPlayer;
         readonly ScreenMediaPlayer SplashPlayer;
         Rectangle BridgeRect;

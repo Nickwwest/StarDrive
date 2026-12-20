@@ -8,6 +8,9 @@ namespace Ship_Game;
 
 public sealed class RuleOptionsScreen : GameScreen
 {
+    // drawn at the UI Scale (see UI.UIScale)
+    protected override bool ScalesWithUI => true;
+
     readonly RaceDesignScreen RaceScreen;
     UniverseParams P => RaceScreen.Params;
     UniverseParams Shown; // the settings the sliders were made from, as a loaded setup replaces them

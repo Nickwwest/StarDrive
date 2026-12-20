@@ -11,6 +11,9 @@ namespace Ship_Game
 {
     public sealed class YouWinScreen : GameScreen
     {
+        // drawn at the UI Scale (see UI.UIScale)
+        protected override bool ScalesWithUI => true;
+
         UniverseScreen Universe;
         string txt;
         Rectangle Portrait;

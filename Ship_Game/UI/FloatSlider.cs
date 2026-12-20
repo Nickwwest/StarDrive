@@ -194,7 +194,7 @@ namespace Ship_Game
             knobRect.X -= knobRect.Width / 2;
             batch.Draw(Hover ? SliderKnobHover : SliderKnob, knobRect, Color.White);
 
-            var textPos = new Vector2(SliderRect.Right + 8, SliderRect.Y + SliderRect.Height / 2 - Fonts.Arial12Bold.LineSpacing / 2);
+            var textPos = new Vector2(SliderRect.Right + 8, Fonts.Arial12Bold.TextTop(SliderRect.Y + SliderRect.Height / 2));
             batch.DrawString(Fonts.Arial12Bold, StyledValue, textPos, Colors.Cream);
 
             if (Hover)

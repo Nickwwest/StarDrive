@@ -9,6 +9,9 @@ namespace Ship_Game
 {
     public sealed class TutorialScreen : GameScreen
     {
+        // drawn at the UI Scale (see UI.UIScale)
+        protected override bool ScalesWithUI => true;
+
         Array<Texture2D> TutorialSlides = new();
         Rectangle BridgeRect;
         int Index;

@@ -40,18 +40,16 @@ namespace Ship_Game
 
         public Vector2 BodyTextStart;
 
-        private static Rectangle CenterScreen(int width, int height)
-        {
-            return new Rectangle(GameBase.ScreenWidth  / 2 - width  / 2, 
-                                 GameBase.ScreenHeight / 2 - height / 2, width, height);
-        }
-
+        // centered on the whole screen here; the UI Scale then keeps it centered in its layout (UpdateLayoutScale)
         protected PopupWindow(GameScreen parent, int width, int height)
-            : base(parent, CenterScreen(width, height),
+            : base(parent, CenteredAt(GameBase.ScreenWidth / 2, GameBase.ScreenHeight / 2, width, height),
                    toPause: parent as UniverseScreen/*only pause if popup on top of universe*/)
         {
             IsPopup = true;
         }
+
+        // popups are drawn at the UI Scale, centered in their own layout
+        protected override bool ScalesWithUI => true;
 
         public override void Draw(SpriteBatch batch, DrawTimes elapsed)
         {
@@ -99,7 +97,7 @@ namespace Ship_Game
         {
             RemoveAll();
 
-            Rect = CenterScreen(Rect.Width, Rect.Height);
+            Rect = CenterInScreen(Rect.Width, Rect.Height);
             TL = new Rectangle(Rect.X, Rect.Y, 28, 30);
             TLc        = TL;
             TLc.X      = TLc.X - 2;
@@ -133,7 +131,7 @@ namespace Ship_Game
 
             if (TitleText != null)
             {
-                var pos = new Vector2(TitleRect.X, TitleRect.CenterY() - Fonts.Arial20Bold.LineSpacing / 2);
+                var pos = new Vector2(TitleRect.X, Fonts.Arial20Bold.TextTop(TitleRect.CenterY()));
                 TitleLabel = Label(pos.Rounded(), TitleText, Fonts.Arial20Bold);
             }
 

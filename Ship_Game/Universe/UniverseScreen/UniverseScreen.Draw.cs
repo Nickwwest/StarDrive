@@ -24,6 +24,9 @@ namespace Ship_Game
     {
         static readonly Color FleetLineColor    = new Color(255, 255, 255, 20).Premultiplied();
         static readonly Vector2 FleetNameOffset = new Vector2(10f, -6f);
+
+        // names and icons drawn over the universe (planets, systems, fleets) are as big as the UI Scale makes screens
+        static int LabelScale => UI.UIScale.ForScreens;
         public static float PulseTimer { get; private set; }
 
         void DrawSystemAndPlanetBrackets(SpriteBatch batch)
@@ -834,14 +837,14 @@ namespace Ship_Game
                 {
                     fleet = fleet,
                     ScreenPos = commandShipCenterOnScreen,
-                    ClickRadius = 15f
+                    ClickRadius = 15f * LabelScale
                 });
 
-                batch.Draw(icon, commandShipCenterOnScreen, fleet.Owner.EmpireColor, 0.0f, icon.CenterF, 0.35f, SpriteEffects.None, 1f);
+                batch.Draw(icon, commandShipCenterOnScreen, fleet.Owner.EmpireColor, 0.0f, icon.CenterF, 0.35f * LabelScale, SpriteEffects.None, 1f);
                 
                 if (!Player.DifficultyModifiers.HideTacticalData || debug || fleet.Owner.isPlayer || fleet.Owner.AlliedWithPlayer)
                 {
-                    batch.DrawDropShadowText(fleet.Name, commandShipCenterOnScreen + FleetNameOffset, Fonts.Arial8Bold);
+                    batch.DrawDropShadowText(fleet.Name, commandShipCenterOnScreen + FleetNameOffset * LabelScale, Fonts.Arial8Bold.Scaled(LabelScale));
                 }
 
                 if (debug)
@@ -1272,6 +1275,7 @@ namespace Ship_Game
             SubTexture icon_anomaly_small = ResourceManager.Texture("UI/icon_anomaly_small");
             SubTexture icon_troop = ResourceManager.Texture("UI/icon_troop");
             SubTexture icon_research = ResourceManager.Texture("NewUI/icon_science");
+            int s = LabelScale;
             for (int k = 0; k < UState.Systems.Count; k++)
             {
                 SolarSystem solarSystem = UState.Systems[k];
@@ -1282,83 +1286,53 @@ namespace Ship_Game
                 {
                     Planet planet = solarSystem.PlanetList[j];
                     Vector2 screenPosPlanet = ProjectToScreenPosition(planet.Position3D).ToVec2fRounded();
-                    Vector2 posOffSet = screenPosPlanet;
-                    posOffSet.X += 20f;
-                    posOffSet.Y += 37f;
-                    int drawLocationOffset = 0;
                     Color textColor = planet.Owner?.EmpireColor ?? Color.Gray;
 
                     DrawPointerWithText(screenPosPlanet, planetNamePointer, textColor, planet.Name, textColor);
 
-                    posOffSet = new Vector2(screenPosPlanet.X + 10f, screenPosPlanet.Y + 60f);
+                    // the row of icons under the name: each 18 apart and 14 tall, times the UI Scale
+                    var rowStart = new Vector2(screenPosPlanet.X + 10f*s, screenPosPlanet.Y + 60f*s);
+                    int slot = 0;
+                    void DrawIcon(SubTexture icon, Color color, in LocalizedText tooltip, int width = 14)
+                    {
+                        DrawTextureWithToolTip(icon, color, tooltip, mousePos,
+                                               (int)rowStart.X + 18*s*slot, (int)rowStart.Y, width*s, 14*s);
+                        ++slot;
+                    }
 
                     if (planet.RecentCombat)
-                    {
-                        DrawTextureWithToolTip(icon_fighting_small, Color.White, GameText.IndicatesThatAnAnomalyWas, mousePos,
-                                               (int)posOffSet.X + 18*drawLocationOffset, (int)posOffSet.Y, 14, 14);
-                        ++drawLocationOffset;
-                    }
+                        DrawIcon(icon_fighting_small, Color.White, GameText.IndicatesThatAnAnomalyWas);
 
                     if (planet.IsResearchable && !planet.IsResearchStationDeployedBy(Player))
-                    {
-                        DrawTextureWithToolTip(icon_research, Color.White, GameText.ResearchStationCanBePlaced, mousePos,
-                                               (int)posOffSet.X + 18*drawLocationOffset, (int)posOffSet.Y, 14, 14);
-                        ++drawLocationOffset;
-                    }
+                        DrawIcon(icon_research, Color.White, GameText.ResearchStationCanBePlaced);
 
                     if (planet.IsMineable)
                     {
                         if (!planet.Mining.AreMiningOpsPresent())
-                        {
-                            DrawTextureWithToolTip(Mineable.Icon, Color.White, GameText.MiningStationsCanBePlaced, mousePos,
-                                (int)posOffSet.X + 18*drawLocationOffset, (int)posOffSet.Y, 17, 14);
-                        }
+                            DrawIcon(Mineable.Icon, Color.White, GameText.MiningStationsCanBePlaced, width: 17);
                         else
-                        {
-                            var flag = planet.Mining.Owner.data.Traits.FlagIndex;
-                            DrawTextureWithToolTip(ResourceManager.Flag(flag), planet.Mining.Owner.EmpireColor, 
-                                GameText.MiningStationsOpsOwned, mousePos, (int)posOffSet.X + 18 * drawLocationOffset, (int)posOffSet.Y, 14, 14);
-                        }
+                            DrawIcon(ResourceManager.Flag(planet.Mining.Owner.data.Traits.FlagIndex),
+                                     planet.Mining.Owner.EmpireColor, GameText.MiningStationsOpsOwned);
 
-                        ++drawLocationOffset;
-
-                        DrawTextureWithToolTip(planet.Mining.ExoticResourceIcon, Color.White, planet.Mining.ResourceDescription, mousePos,
-                                               (int)posOffSet.X + 18*drawLocationOffset, (int)posOffSet.Y, 14, 14);
-                        ++drawLocationOffset;
+                        DrawIcon(planet.Mining.ExoticResourceIcon, Color.White, planet.Mining.ResourceDescription);
                     }
 
-                    if (Player.data.MoleList.Count > 0)
+                    for (int i = 0; i < Player.data.MoleList.Count; i++)
                     {
-                        for (int i = 0; i < Player.data.MoleList.Count; i++)
+                        if (Player.data.MoleList[i].PlanetId == planet.Id)
                         {
-                            Mole mole = Player.data.MoleList[i];
-                            if (mole.PlanetId == planet.Id)
-                            {
-                                posOffSet.X += (18 * drawLocationOffset);
-                                DrawTextureWithToolTip(icon_spy_small, Color.White, GameText.IndicatesThatAFriendlyAgent, mousePos,
-                                                       (int)posOffSet.X, (int)posOffSet.Y, 14, 14);
-                                ++drawLocationOffset;
-                                break;
-                            }
+                            DrawIcon(icon_spy_small, Color.White, GameText.IndicatesThatAFriendlyAgent);
+                            break;
                         }
                     }
 
                     Building evtBuilding = planet.FindBuilding(b => b.EventHere);
                     if (evtBuilding != null)
-                    {
-                        posOffSet.X += (18 * drawLocationOffset);
-                        DrawTextureWithToolTip(icon_anomaly_small, Color.White, evtBuilding.DescriptionText, mousePos,
-                                               (int)posOffSet.X, (int)posOffSet.Y, 14, 14);
-                    }
+                        DrawIcon(icon_anomaly_small, Color.White, evtBuilding.DescriptionText);
 
                     int troopCount = planet.CountEmpireTroops(Player);
                     if (troopCount > 0)
-                    {
-                        posOffSet.X += (18 * drawLocationOffset);
-                        DrawTextureWithToolTip(icon_troop, new Color((byte)255, (byte)255, (byte)255, (byte)0).Premultiplied(), $"Troops {troopCount}", mousePos,
-                                               (int)posOffSet.X, (int)posOffSet.Y, 14, 14);
-                        ++drawLocationOffset;
-                    }
+                        DrawIcon(icon_troop, new Color((byte)255, (byte)255, (byte)255, (byte)0).Premultiplied(), $"Troops {troopCount}");
                 }
             }
         }
@@ -1366,11 +1340,12 @@ namespace Ship_Game
         public void DrawPointerWithText(Vector2 screenPos, SubTexture planetNamePointer, Color pointerColor, string text,
             Color textColor, Graphics.Font font = null, float xOffSet = 20f, float yOffSet = 34f)
         {
-            font ??= Fonts.Tahoma10;
-            DrawTextureRect(planetNamePointer, screenPos, pointerColor);
+            int s = LabelScale;
+            font = (font ?? Fonts.Tahoma10).Scaled(s);
+            ScreenManager.SpriteBatch.Draw(planetNamePointer, screenPos, pointerColor, 0f, Vector2.Zero, 0.5f*s, SpriteEffects.None, 1f);
             Vector2 posOffSet = screenPos;
-            posOffSet.X += xOffSet;
-            posOffSet.Y += yOffSet;
+            posOffSet.X += xOffSet*s;
+            posOffSet.Y += yOffSet*s;
             posOffSet = posOffSet.ToFloored();
             ScreenManager.SpriteBatch.DrawDropShadowText(text, posOffSet, font, textColor);
         }

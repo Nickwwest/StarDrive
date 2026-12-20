@@ -158,6 +158,14 @@ public static class GlobalStats
     public static int IconSize = 1;
 
     // USER_EXPERIENCE
+    // UI Scale option: 1, 2 or 3; 0 until the player picks one, which follows the screen size (see UI.UIScale.Setting)
+    public static int UIScale;
+
+    // DEVELOPER
+    // draws text that misses the UI Scale in magenta and logs where (see UI.UIScale.IsGap); Ctrl+Shift+F12, not saved
+    public static bool UIScaleDebug;
+
+    // USER_EXPERIENCE
     // autosave frequency in seconds
     public static int AutoSaveFreq = 300;
 
@@ -352,6 +360,7 @@ public static class GlobalStats
         GetSetting(config, "RestrictAIPlayerInteraction", ref RestrictAIPlayerInteractionSetting);
         GetSetting(config, "XRES", ref XRES);
         GetSetting(config, "YRES", ref YRES);
+        MoveResolutionSavedBeforeDpiAware();
         GetSetting(config, "MaxParallelism", ref MaxParallelism);
         GetSetting(config, "WindowMode", ref WindowMode);
         GetSetting(config, "AutoSaveFreq", ref AutoSaveFreq);
@@ -372,6 +381,7 @@ public static class GlobalStats
         GetSetting(config, "PauseOnNotification", ref PauseOnNotification);
         GetSetting(config, "IconSize", ref IconSize);
         IconSize = Math.Max(1, IconSize); // BUGFIX: must be at least 1
+        GetSetting(config, "UIScale", ref UIScale);
         GetSetting(config, "ZoomTracking", ref ZoomTracking);
         GetSetting(config, "CameraPanSpeed", ref CameraPanSpeed);
         GetSetting(config, "AltArcControl", ref AltArcControl);
@@ -490,6 +500,36 @@ public static class GlobalStats
         }
     }
 
+    // Before the game was DPI-aware (Program.Main), Windows display scaling gave it a smaller virtual screen,
+    // e.g. 2752x1152 for 3440x1440 at 125%, and that is what it saved as the full screen. Now it sees real pixels,
+    // so that size would give a window smaller than the screen: move exactly that size to the real one.
+    // Any other saved size was a choice and is kept.
+    static void MoveResolutionSavedBeforeDpiAware()
+    {
+        try
+        {
+            float dpi;
+            using (var g = System.Drawing.Graphics.FromHwnd(IntPtr.Zero))
+                dpi = g.DpiX; // the system DPI once DPI-aware, 96 when not (unit tests)
+            if (dpi <= 96f)
+                return;
+            var screen = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
+            float scaling = dpi / 96f;
+            // Windows rounds the virtual size either way
+            bool IsVirtual(int saved, int real) => Math.Abs(saved - real / scaling) <= 1f;
+            if (IsVirtual(XRES, screen.Width) && IsVirtual(YRES, screen.Height))
+            {
+                // no Log here: LoadConfig runs before Log.Initialize
+                XRES = screen.Width;
+                YRES = screen.Height;
+            }
+        }
+        catch
+        {
+            // keep the saved resolution
+        }
+    }
+
     static Configuration OpenUserConfiguration()
     {
         string configFile = Dir.StarDriveAppData + "/StarDrive.user.config";
@@ -567,6 +607,7 @@ public static class GlobalStats
         WriteSetting(config, "NotifyEmptyPlanetQueue", NotifyEmptyPlanetQueue);
         WriteSetting(config, "PauseOnNotification", PauseOnNotification);
         WriteSetting(config, "IconSize", IconSize);
+        WriteSetting(config, "UIScale", UIScale);
         WriteSetting(config, "ZoomTracking", ZoomTracking);
         WriteSetting(config, "CameraPanSpeed", CameraPanSpeed);
         WriteSetting(config, "AltArcControl", AltArcControl);

@@ -44,6 +44,9 @@ namespace Ship_Game.GameScreens.NewGame
         Rectangle PlayerFlagRect => FollowEmpireMenu(FlagRest);
         Rectangle FollowEmpireMenu(in Rectangle r) => new(r.X + (int)(EmpireMenu.X - EmpireMenuRest.X), r.Y + (int)(EmpireMenu.Y - EmpireMenuRest.Y), r.Width, r.Height);
 
+        // drawn at the UI Scale like the race screen under it, whose panel rows and buttons it lines up with
+        protected override bool ScalesWithUI => true;
+
         public GameSetupScreen(RaceDesignScreen raceScreen) : base(raceScreen, toPause: null)
         {
             IsPopup = true;

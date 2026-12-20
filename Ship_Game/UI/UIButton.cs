@@ -155,7 +155,7 @@ namespace Ship_Game
                 else
                     textCursor.X = r.Right - RichText.Size.X;
 
-                textCursor.Y = r.Y + r.Height / 2 - RichText.Size.Y * 0.5f;
+                textCursor.Y = TextTop(r);
                 if (State == PressState.Pressed)
                     textCursor.Y += 1f; // pressed down effect
 
@@ -168,6 +168,14 @@ namespace Ship_Game
                 batch.DrawRectangle(Rect, Color.Red);
                 batch.DrawString(Fonts.Arial11Bold, this.ToString(), Pos, Color.Red);
             }
+        }
+
+        // a single line has its capital letters centered on the button (Font.TextTop), more lines their line boxes
+        float TextTop(in Rectangle r)
+        {
+            float centerY = r.Y + r.Height / 2f;
+            bool oneLine = RichText.Size.Y < Font.LineSpacing * 1.5f; // MeasureString can be a pixel taller than LineSpacing
+            return oneLine ? Font.TextTop(centerY) : UI.UIScale.Snap(centerY - RichText.Size.Y * 0.5f);
         }
 
         bool Released(InputState input) => input.LeftMouseReleased || (AcceptRightClicks && input.RightMouseReleased);

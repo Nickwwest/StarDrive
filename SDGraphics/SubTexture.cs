@@ -25,6 +25,12 @@ public class SubTexture
     /// </summary>
     public readonly Quad2D UVCoords;
 
+    /// <summary>
+    /// Optional version of this texture at twice the resolution (`name@2x` beside it), drawn instead
+    /// where this one would be stretched to well over its own size, e.g. in a screen at 2x UI Scale
+    /// </summary>
+    public SubTexture HiRes;
+
     public Rectangle Rect => new(X, Y, Width, Height);
     public int Right  => X + Width;
     public int Bottom => Y + Height;

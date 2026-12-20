@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using Microsoft.Xna.Framework.Graphics;
@@ -16,6 +17,22 @@ namespace Ship_Game.GameScreens
         public Cursor OSCursor;
         public Texture2D SoftwareCursor;
         public Vector2 HotSpot;
+
+        // what it was loaded from, to load it again at another UI Scale
+        internal string FileName;
+        internal bool Software;
+        internal float HotSpotX, HotSpotY;
+
+        // takes the images of `loaded`, the same cursor loaded again, so every reference to this one stays valid;
+        // the old images are left to the caller to dispose, once nothing (the window) uses them
+        internal (Cursor, Texture2D) ReplaceWith(GameCursor loaded)
+        {
+            var old = (OSCursor, SoftwareCursor);
+            OSCursor = loaded.OSCursor;
+            SoftwareCursor = loaded.SoftwareCursor;
+            HotSpot = loaded.HotSpot;
+            return old;
+        }
     }
 
     public static class GameCursors
@@ -42,8 +59,12 @@ namespace Ship_Game.GameScreens
         static Cursor CurrentOSCursor;
         static Form TargetForm;
 
+        // cursors are as big as the UI Scale screens get (UI.UIScale.ForScreens); reloaded when that changes
+        static int LoadedScale = 1;
+
         public static void Initialize(GameBase game, bool software)
         {
+            LoadedScale = UI.UIScale.ForScreens;
             DefaultOSCursor = LoadCursor(game, software:false, "Cursors/Regular.png");
             if (DefaultOSCursor == null)
                 throw new NullReferenceException("GameCursors.Initialize: Default OS Cursor cannot be null! [Cursors/Cursor.png]");
@@ -73,13 +94,16 @@ namespace Ship_Game.GameScreens
             if (DefaultOSCursor == null)
                 return; // unit tests don't load cursors
 
+            if (LoadedScale != UI.UIScale.ForScreens) // the UI Scale or the resolution changed
+                Reload(game);
+
             // attempt to draw software cursor, if that fails, draw OS cursor instead
             if (software && CurrentCursor.SoftwareCursor?.IsDisposed == false)
             {
                 game.IsMouseVisible = false;
                 batch.SafeBegin();
                 batch.Draw(CurrentCursor.SoftwareCursor, cursorScreenPos, null, Color.White, 0f, 
-                           CurrentCursor.HotSpot, 1f, SpriteEffects.None, 1f);
+                           CurrentCursor.HotSpot, LoadedScale, SpriteEffects.None, 1f);
                 batch.SafeEnd();
             }
             else
@@ -94,6 +118,40 @@ namespace Ship_Game.GameScreens
             }
         }
 
+        // loads every cursor again at the current UI Scale, in place, so the one in use stays in use
+        static void Reload(GameBase game)
+        {
+            LoadedScale = UI.UIScale.ForScreens;
+            Cursor onWindow = TargetForm?.Cursor;
+            Cursor onWindowReloaded = null;
+            var replaced = new SDUtils.Array<(Cursor, Texture2D)>();
+
+            var all = new[] { DefaultOSCursor, Regular, RegularNav, Cinematic, Aggressive, AggressiveNav, StandGround, StandGroundNav };
+            foreach (GameCursor cursor in all.Distinct()) // a missing cursor file shares Regular
+            {
+                if (cursor?.FileName == null)
+                    continue;
+                GameCursor loaded = LoadCursor(game, cursor.Software, cursor.FileName, cursor.HotSpotX, cursor.HotSpotY);
+                if (loaded == null || loaded == cursor)
+                    continue;
+                bool wasOnWindow = onWindow != null && cursor.OSCursor == onWindow;
+                replaced.Add(cursor.ReplaceWith(loaded));
+                if (wasOnWindow)
+                    onWindowReloaded = cursor.OSCursor;
+            }
+
+            // the window may hold one of the old OS cursors, even with the software cursor drawn
+            // (the loading screens show the OS one): give it the new one before the old ones go
+            if (onWindowReloaded != null)
+                TargetForm.Cursor = onWindowReloaded;
+            foreach ((Cursor os, Texture2D software) in replaced)
+            {
+                os?.Dispose();
+                software?.Dispose();
+            }
+            CurrentOSCursor = TargetForm?.Cursor; // as set above; the next draw sets the one it wants
+        }
+
         static GameCursor LoadCursor(GameBase game, bool software, string fileName, float hotSpotX=0f, float hotSpotY=0f)
         {
             FileInfo file = ResourceManager.GetModOrVanillaFile(fileName);
@@ -103,7 +161,7 @@ namespace Ship_Game.GameScreens
                 return Regular;
             }
 
-            var wrappedCursor = new GameCursor();
+            var wrappedCursor = new GameCursor { FileName = fileName, Software = software, HotSpotX = hotSpotX, HotSpotY = hotSpotY };
             if (software)
             {
                 // Direct PNG load with premultiplyAlpha:true — software cursors are
@@ -132,6 +190,19 @@ namespace Ship_Game.GameScreens
                     {
                         return null; // uhhh, is the file corrupted?
                     }
+                }
+                int scale = LoadedScale;
+                if (scale > 1) // an OS cursor is shown at its own size, so it is made bigger
+                {
+                    var scaled = new Bitmap(bitmap.Width * scale, bitmap.Height * scale);
+                    using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(scaled))
+                    {
+                        g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                        g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+                        g.DrawImage(bitmap, 0, 0, scaled.Width, scaled.Height);
+                    }
+                    bitmap.Dispose();
+                    bitmap = scaled;
                 }
                 int hotX = (int)(bitmap.Width * hotSpotX);
                 int hotY = (int)(bitmap.Height * hotSpotY);

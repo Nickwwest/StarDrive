@@ -13,6 +13,9 @@ namespace Ship_Game
 {
     public class LoadUniverseScreen : GameScreen
     {
+        // drawn at the UI Scale (see UI.UIScale)
+        protected override bool ScalesWithUI => true;
+
         readonly LoadGame Loader;
         string AdviceText;
         Texture2D LoadingImage;
@@ -103,7 +106,8 @@ namespace Ship_Game
             var pb = new ProgressBar(meterBar)
             {
                 Max = 100f,
-                Progress = percentLoaded * 100f
+                Progress = percentLoaded * 100f,
+                CenterText = true,
             };
             pb.Draw(batch);
 

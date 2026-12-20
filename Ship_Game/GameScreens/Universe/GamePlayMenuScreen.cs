@@ -15,6 +15,9 @@ namespace Ship_Game;
 /// </summary>
 public sealed class GamePlayMenuScreen : GameScreen
 {
+    // drawn at the UI Scale (see UI.UIScale)
+    protected override bool ScalesWithUI => true;
+
     public override bool HelpKeyOpensCodex => true;
 
     readonly UniverseScreen Universe;

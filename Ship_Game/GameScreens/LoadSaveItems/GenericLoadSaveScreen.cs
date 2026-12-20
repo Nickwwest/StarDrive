@@ -15,6 +15,9 @@ namespace Ship_Game
 {
     public abstract class GenericLoadSaveScreen : GameScreen
     {
+        // drawn at the UI Scale (see UI.UIScale)
+        protected override bool ScalesWithUI => true;
+
         protected Rectangle Window;
         protected Menu1 SaveMenu;
         protected Submenu NameSave;

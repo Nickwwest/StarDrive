@@ -16,6 +16,9 @@ namespace Ship_Game
 
     public class MessageBoxScreen : GameScreen
     {
+        // drawn at the UI Scale (see UI.UIScale)
+        protected override bool ScalesWithUI => true;
+
         readonly UIButton Ok;
         readonly UIButton Cancel;
 

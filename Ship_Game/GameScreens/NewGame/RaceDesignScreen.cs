@@ -79,6 +79,9 @@ namespace Ship_Game
         string HomeSysName { get => SysEntry.Text;  set => SysEntry.Text  = value; }
         string HomeWorldName = "Earth";
 
+        // drawn at the UI Scale: laid out in ScreenWidth x ScreenHeight, which is the screen divided by it
+        protected override bool ScalesWithUI => true;
+
         public RaceDesignScreen(MainMenuScreen mainMenu) : base(mainMenu, toPause: null)
         {
             IsPopup = true; // it has to be a popup, otherwise the MainMenuScreen will not be drawn
@@ -155,10 +158,15 @@ namespace Ship_Game
             SysEntry = AddSplitter(raceCustomizatioForm,  "{HomeSystemName}: ", SelectedData.HomeSystemName, splitItemWidth);
             HomeWorldName = SelectedData.HomeWorldName;
 
-            RectF traitsList = new(ScreenWidth / 2 - (int)(ScreenWidth * 0.5f) / 2, 
-                                  (int)NameMenu.Bottom + 5,
-                                  (int)(ScreenWidth * 0.5f), 
-                                  (int)(ScreenHeight - TitleBar.Bottom - 0.25f*ScreenHeight));
+            // under the panels: their Load/Save/Clear buttons, then the Abort/Game Setup row,
+            // which on a short (720) layout the panels would otherwise run into and push off the screen
+            const int buttonRowsHeight = 110;
+            int traitsY = (int)NameMenu.Bottom + 5;
+            RectF traitsList = new(ScreenWidth / 2 - (int)(ScreenWidth * 0.5f) / 2,
+                                  traitsY,
+                                  (int)(ScreenWidth * 0.5f),
+                                  System.Math.Min((int)(ScreenHeight - TitleBar.Bottom - 0.25f*ScreenHeight),
+                                           ScreenHeight - buttonRowsHeight - traitsY));
             PanelRows = ((int)NameMenu.Y, (int)NameMenu.Bottom, (int)traitsList.Y);
 
             LocalizedText[] traitNames = { GameText.Physical, GameText.Sociological, GameText.HistoryAndTradition, "Environment" };

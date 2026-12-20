@@ -18,6 +18,9 @@ namespace Ship_Game
 {
     public sealed class ModManager : GameScreen
     {
+        // drawn at the UI Scale (see UI.UIScale)
+        protected override bool ScalesWithUI => true;
+
         readonly MainMenuScreen MainMenu;
         Rectangle Window;
         SubmenuScrollList<ModsListItem> AllSaves;

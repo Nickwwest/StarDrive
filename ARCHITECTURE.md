@@ -368,6 +368,8 @@ Mods override vanilla content via `GlobalStats.ModPath`. `GameContentManager` ro
 
 **Moddable content**: Ships (XML → .design), Hulls (XML → .hull), Technologies, Buildings, Races, Textures, Models, Data files.
 
+**UI Scale and mods**: at 2x/3x UI Scale (`Ship_Game/UI/UIScale.cs`) text draws from sharper atlases baked at bigger point sizes, `Fonts/<Name>_2x.xnb` and `_3x.xnb`. A mod that replaces `Fonts/<Name>.xnb` should ship its own `_2x`/`_3x` bakes of it too; without them its font is scaled up from its 1x atlas (blurrier), never mixed with vanilla's bigger atlases. A texture can have a sharper `<name>@2x` image beside it in the same folder; it is drawn where the texture is stretched past its own size.
+
 ---
 
 ## 6. Native C++ Integration (SDNative)
